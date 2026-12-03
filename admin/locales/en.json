@@ -1,0 +1,7 @@
+{
+  "example": {
+    "title": "Example",
+    "sidebar": "Example",
+    "settings": { "greeting": "Greeting" }
+  }
+}

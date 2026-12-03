@@ -1,0 +1,7 @@
+{
+  "example": {
+    "title": "Voorbeeld",
+    "sidebar": "Voorbeeld",
+    "settings": { "greeting": "Begroeting" }
+  }
+}

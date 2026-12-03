@@ -1,0 +1,20 @@
+{
+  "consent": {
+    "map": {
+      "label": "Example map",
+      "description": "Load a map from an example host.",
+      "purpose": "Show where we are."
+    }
+  },
+  "emails": {
+    "item-added": {
+      "title": "Item added",
+      "description": "Sent when an item is added",
+      "subject": "{name} was added",
+      "body": "{name} was added.",
+      "samples": {
+        "name": "Voorbeeld"
+      }
+    }
+  }
+}

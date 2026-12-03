@@ -1,0 +1,9 @@
+---
+/** What the plugin adds to every page's head while it is on. The site compiles it from the signed package. */
+import type { SiteHeadProps } from '@shadestack/plugin-sdk/site'
+
+type Props = SiteHeadProps
+const { locale } = Astro.props
+---
+
+<meta name="example-plugin" content={locale} />

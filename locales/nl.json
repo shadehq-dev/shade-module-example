@@ -1,0 +1,20 @@
+{
+  "consent": {
+    "map": {
+      "label": "Voorbeeldkaart",
+      "description": "Een kaart laden van een voorbeeldadres.",
+      "purpose": "Laten zien waar we zijn."
+    }
+  },
+  "emails": {
+    "item-added": {
+      "title": "Item toegevoegd",
+      "description": "Verstuurd als een item is toegevoegd",
+      "subject": "{name} is toegevoegd",
+      "body": "{name} is toegevoegd.",
+      "samples": {
+        "name": "Voorbeeld"
+      }
+    }
+  }
+}
