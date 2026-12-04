@@ -1,16 +1,17 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pluginKv, versionsAwaitingPublish } from '@shadestack/plugin-sdk/server'
-import { createEntry, publishEntry, runQueuedJobs, testInstance, type TestInstance } from '@shadestack/plugin-sdk/testing'
+import { pluginKv } from '@shadestack/plugin-sdk/server'
+import { testInstance, type TestInstance } from '@shadestack/plugin-sdk/testing'
+import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 // The SDK builds, signs (`shade-plugin`) but gives no way to verify: this one check reads SHADE's own.
 import { signatureOf } from '../../../../shade/shade/features/plugin-manager/server/signatures.ts'
 import example from '../../plugin.ts'
-import { exampleHolds, exampleItems } from '../../server/tables.sql.ts'
-import { NOTES } from '../../shared/collections.ts'
+import { exampleItems } from '../../server/tables.sql.ts'
 import guest from '../../testing/example-guest/plugin.ts'
 
 /*
@@ -40,36 +41,27 @@ describe('the example plugin on the server', () => {
     await instance.owner.delete(exampleItems)
   })
 
-  it('tells content which versions it keeps', async () => {
-    const admin = instance.ctx('admin')
-    const note = await createEntry(admin, NOTES, { data: { title: 'Summer', slug: 'summer', card: { label: 'Sun' } } })
-    await publishEntry(admin, NOTES, note.id, {})
-    await runQueuedJobs(own())
-    expect(await versionsAwaitingPublish(admin.db, NOTES, note.id)).toEqual([])
-    const version = '11111111-1111-4111-8111-111111111111'
-    await own().db.insert(exampleHolds).values({ collection: NOTES, entryId: note.id, versionId: version })
-    expect(await versionsAwaitingPublish(admin.db, NOTES, note.id)).toEqual([version])
-    expect(await example.retention![0]!.purge!(own().db as never, new Date(Date.now() + 1000), new Date())).toBe(1)
-  })
+  it('is left out by a command until its data migration is done, then asked to seal its own secrets again', async () => {
+    await pluginKv(own()).set('enabled', { by: null })
+    const [row] = await instance.owner.execute<{ name: string }>(sql`select current_database() as name`)
+    const url = new URL(process.env.SHADE_TEST_DATABASE_URL!)
+    url.pathname = `/${row!.name}`
+    const console = fileURLToPath(new URL('../../../../shade/apps/api/src/console/rotate-secrets.ts', import.meta.url))
+    const rotate = () => spawnSync(process.execPath, [console], {
+      encoding: 'utf8',
+      env: { ...process.env, NODE_ENV: 'development', DATABASE_URL: url.href, REDIS_URL: 'redis://:shade@localhost:6379', APP_SECRET: randomBytes(48).toString('base64'), SHADE_DEV_PLUGINS: `${folder},${join(folder, 'testing/example-guest')}` }
+    })
+    // `contractAfter`: this version waits for `recount`, which never ran on this database.
+    expect(rotate().stderr).toContain('its data migration recount must be done at version 1 or later first')
+    await instance.owner.execute(sql`insert into data_migrations (id, version, state, finished_at) values ('example:recount', 1, 'done', now())`)
+    const run = rotate()
+    expect(run.stdout, run.stderr).toContain('The example plugin: 1 sealed again.')
+  }, 60_000)
 
-  // Parts SHADE calls itself, which no endpoint reaches without an outside service or an emailed link: called directly.
-  it('answers the parts only SHADE calls', async () => {
-    const ctx = own()
-    expect(await example.previewSets!(ctx, 'notes')).toMatchObject({ name: 'Example notes' })
-    expect(await example.adminFrames!(ctx)).toEqual([])
-    expect(await example.mediaUsers!(ctx.db as never, 'none')).toEqual([])
-    expect(await example.taxSales!(ctx, {} as never)).toEqual([])
-    expect(await example.errorForwarding!.forward(ctx, {} as never)).toBe('declined')
-    expect(await example.links!.purposes!.confirm!.view(ctx, {} as never)).toMatchObject({ status: 'open' })
-    expect(example.realtime!.events!['example.item.added']!({} as never)).toBe('items')
-    // The schedule is due only after an hour; the instance export asks for a second factor.
-    await example.schedules![0]!.run(ctx, new AbortController().signal)
-    expect(await pluginKv(ctx).get('tidied')).not.toBeNull()
-    const written: string[] = []
-    await example.export!(ctx, (async (name: string) => void written.push(name)) as never)
-    expect(written).toEqual(['items.json'])
-    expect(await example.onSecretsRotated!(ctx)).toBe(0)
-    await example.onUninstall!(ctx)
+  // The one part nothing runs on demand: a schedule is first due after its interval, an hour here.
+  it('runs its schedule', async () => {
+    await example.schedules![0]!.run(own(), new AbortController().signal)
+    expect(await pluginKv(own()).get('tidied')).not.toBeNull()
   })
 
   it('builds a package that verifies once signed with a new key, and not once changed', () => {

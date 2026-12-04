@@ -1,12 +1,13 @@
 import { accountReference, contactReference, createdAt, id } from '@shadestack/plugin-sdk/server'
 import { index, pgTable, text, uuid } from 'drizzle-orm/pg-core'
 
-/** The plugin's own rows. An item may belong to a contact (an address) and to an account (a signed-in person). */
+/** The plugin's own rows. An item may belong to a contact (an address) and to an account (a signed-in person), and show a media item. */
 export const exampleItems = pgTable('example_items', {
   id: id(),
   name: text('name').notNull(),
   contactId: contactReference('contact_id'),
   accountId: accountReference('account_id'),
+  imageId: uuid('image_id'),
   createdAt: createdAt()
 }, t => [
   index('example_items_contact_id_idx').on(t.contactId),

@@ -18,7 +18,8 @@ Start with [plugin.ts](plugin.ts). The pages about each part are under
 | `db.collectionTables`, migrations | [server/collections.generated.sql.ts](server/collections.generated.sql.ts), [migrations/](migrations/) |
 | `collections` | [shared/collections.ts](shared/collections.ts) |
 | `fieldChecks`, `searchText`, `paths`, `keptVersions` | [server/content.ts](server/content.ts) |
-| `saveChecks`, `publishPrechecks`, `publishChecks`, `previewSets`, `mediaUsers`, `dataSources`, `read`, `rebuild`, `uses` | [plugin.ts](plugin.ts) |
+| `saveChecks`, `publishPrechecks`, `publishChecks`, `previewSets`, `dataSources`, `read`, `rebuild`, `uses` | [plugin.ts](plugin.ts) |
+| `mediaUsers` | [server/items.ts](server/items.ts) |
 | `server.routes`: public, account, account ability, team, signed webhook | [plugin.ts](plugin.ts) |
 | Adding a row with its event, job, contact and rebuild request in one transaction | [server/items.ts](server/items.ts) |
 | `permissions` | [shared/actions.ts](shared/actions.ts), [plugin.ts](plugin.ts) |
@@ -35,25 +36,20 @@ Start with [plugin.ts](plugin.ts). The pages about each part are under
 | `shares`, `provides`, `accepts`, `contributes` | [plugin.ts](plugin.ts), [shared/calls.ts](shared/calls.ts) |
 | The other side of those: `requires`, hearing the example's event | [testing/example-guest/plugin.ts](testing/example-guest/plugin.ts) |
 
-## A known gap in SHADE
-
-`guards`, `onEnable` and `onDisable` are given the switching admin's context, not the plugin's. Under row-level
-security the guard here finds no row of its own tables, and the hooks can't use the plugin's key-value store (SHADE
-logs `onEnable failed`). One browser test is marked `test.fail` for it and turns red once SHADE changes this.
+There is no `island` part in the manifest: a plugin's part of the site is its `site/` folder, and here
+[site/index.ts](site/index.ts) exports the `head` part.
 
 ## Tests
 
 | Where | What |
 | --- | --- |
 | [test/plugin.test.ts](test/plugin.test.ts) | The manifest passes the loader's checks; texts in English and Dutch |
-| [test/server/](test/server/) | Row-level security against another owner, kept versions and retention, a package signed with a new key, and the parts no endpoint reaches (called directly) |
-| [e2e/example.spec.ts](e2e/example.spec.ts) | Requests to the running API, and the admin screen |
+| [test/server/](test/server/) | Row-level security against another owner, the `rotate-secrets` command (`contractAfter`, `onSecretsRotated`), the schedule's run, a package signed with a new key |
+| [e2e/example.spec.ts](e2e/example.spec.ts) | Every other part through the running API as SHADE reaches it, the admin screen, and uninstall last |
 | [e2e/site/](e2e/site/) | The site part on SHADE's built site, behind consent |
 
-Called directly, because only SHADE or an outside service reaches them: `previewSets`, `adminFrames`, `mediaUsers`,
-`taxSales`, `errorForwarding`, `links`, the schedule's run, `export` (the instance export asks for a second factor),
-`keptVersions`, the retention purge, `onSecretsRotated`, `onUninstall` and the realtime topic of an event. `alerts`,
-`allowedSources`, `contractAfter` and the realtime stream itself are only checked by the loader.
+Only the schedule is called directly: nothing runs one on demand, and it is first due after its interval, an hour here.
+Some tests set the clock back in the database (retention) or confirm an account's email there, as no email is sent.
 
 ## Working on it
 

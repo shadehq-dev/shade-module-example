@@ -16,5 +16,7 @@ export const exampleNotes = defineCollection({
   admin: { group: 'Example', icon: 'i-lucide-sticky-note', listColumns: ['title', 'status', 'updatedAt'] },
   publicApi: {},
   linkable: true,
+  // Each published note has a page (manifest `paths`).
+  itemPages: true,
   access: { editor: ['read', 'create', 'update', 'publish', 'delete'] }
 })
