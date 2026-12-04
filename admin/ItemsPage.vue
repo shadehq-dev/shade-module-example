@@ -2,7 +2,7 @@
 /** The module's admin screen: its items, read from its session route. Compiled into the package. */
 const { t } = useI18n()
 useSeoMeta({ title: () => t('example.title') })
-const { data } = await useFetch<{ id: string, name: string }[]>('/api/plugins/example/items')
+const { data } = await useFetch<{ id: string, name: string }[]>('/api/packages/example/items')
 </script>
 
 <template>

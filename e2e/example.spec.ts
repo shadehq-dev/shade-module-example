@@ -12,17 +12,17 @@ const SECRET = `whsec_${Buffer.from(`example secret ${stamp}`).toString('base64'
 const PASSWORD = 'een-lang-wachtwoord'
 
 const enable = async (api: APIRequestContext, name: string, enabled = true) =>
-  api.put(`/api/plugins/catalog/${name}/enabled`, { data: { enabled } })
+  api.put(`/api/packages/catalog/${name}/enabled`, { data: { enabled } })
 
 const mark = async (api: APIRequestContext, key: string) =>
-  ((await (await api.get(`/api/plugins/example/marks/${encodeURIComponent(key)}`)).json()) as { mark: unknown }).mark
+  ((await (await api.get(`/api/packages/example/marks/${encodeURIComponent(key)}`)).json()) as { mark: unknown }).mark
 
 /** Waits for background work to leave its mark. */
 const marked = (api: APIRequestContext, key: string) =>
   expect.poll(() => mark(api, key), { message: key, timeout: 30_000 }).toMatchObject({ by: 'example' })
 
 const addItem = async (api: APIRequestContext, name: string) => {
-  const added = await api.post('/api/plugins/example/items', { data: { name } })
+  const added = await api.post('/api/packages/example/items', { data: { name } })
   expect(added.status(), await added.text()).toBe(200)
   return ((await added.json()) as { id: string }).id
 }
@@ -44,11 +44,11 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('is installed as a signed package, with its capabilities, its own tables and its health', async ({ page }) => {
-  expect(await (await page.request.get('/api/plugins/trust')).text()).toContain('shade-e2e-plugins')
-  const capabilities = await (await page.request.get('/api/plugins/capabilities/example')).text()
+  expect(await (await page.request.get('/api/packages/trust')).text()).toContain('shade-e2e-plugins')
+  const capabilities = await (await page.request.get('/api/packages/capabilities/example')).text()
   expect(capabilities).toContain('webhooks')
-  expect(await (await page.request.get('/api/plugins/health')).text()).toContain('example')
-  expect((await page.request.get('/api/plugins/example/items')).status()).toBe(200)
+  expect(await (await page.request.get('/api/packages/health')).text()).toContain('example')
+  expect((await page.request.get('/api/packages/example/items')).status()).toBe(200)
 })
 
 test('shows its items on its admin screen', async ({ page }) => {
@@ -59,16 +59,16 @@ test('shows its items on its admin screen', async ({ page }) => {
 })
 
 test('keeps its settings, the secrets never read back', async ({ page }) => {
-  const saved = await page.request.put('/api/plugins/catalog/example/settings', { data: { values: { greeting: 'Hallo', hookSecret: SECRET, clientId: 'example-client', clientSecret: 'example-client-secret' } } })
+  const saved = await page.request.put('/api/packages/catalog/example/settings', { data: { values: { greeting: 'Hallo', hookSecret: SECRET, clientId: 'example-client', clientSecret: 'example-client-secret' } } })
   expect(saved.ok(), await saved.text()).toBe(true)
-  const listed = await (await page.request.get('/api/plugins/catalog')).text()
+  const listed = await (await page.request.get('/api/packages/catalog')).text()
   expect(listed).toContain('Hallo')
   expect(listed).not.toContain(SECRET)
   expect(listed).not.toContain('example-client-secret')
 })
 
 test('starts its OAuth connection at the provider', async ({ page }) => {
-  const started = await page.request.post('/api/plugins/oauth/example/provider/start', { data: {} })
+  const started = await page.request.post('/api/packages/oauth/example/provider/start', { data: {} })
   expect(started.ok(), await started.text()).toBe(true)
   expect(await started.text()).toContain('https://auth.example.test/authorize')
 })
@@ -76,16 +76,16 @@ test('starts its OAuth connection at the provider', async ({ page }) => {
 test('runs its job, tells a plugin that listens, and asks for a rebuild', async ({ page }) => {
   const id = await addItem(page.request, `Job ${stamp}`)
   await marked(page.request, `tallied:${id}`)
-  await expect.poll(async () => ((await (await page.request.get(`/api/plugins/example-guest/heard/${id}`)).json()) as { mark: unknown }).mark, { timeout: 30_000 }).toEqual({ heard: true })
+  await expect.poll(async () => ((await (await page.request.get(`/api/packages/example-guest/heard/${id}`)).json()) as { mark: unknown }).mark, { timeout: 30_000 }).toEqual({ heard: true })
   // The rebuild step runs as the module, with the reasons gathered.
   await expect.poll(() => mark(page.request, 'rebuilt'), { timeout: 30_000 }).toHaveProperty('reasons')
 })
 
 test('runs its process, thread task and data migration, and lists its schedule', async ({ page }) => {
   await marked(page.request, 'watching')
-  expect(await (await page.request.get('/api/plugins/health')).text()).toContain('tidy')
-  expect(await (await page.request.post('/api/plugins/example/double', { data: { n: 21 } })).json()).toEqual({ status: 'done', result: { doubled: 42 } })
-  expect(await (await page.request.get('/api/plugins/processes?plugin=example')).text()).toContain('watch')
+  expect(await (await page.request.get('/api/packages/health')).text()).toContain('tidy')
+  expect(await (await page.request.post('/api/packages/example/double', { data: { n: 21 } })).json()).toEqual({ status: 'done', result: { doubled: 42 } })
+  expect(await (await page.request.get('/api/packages/processes?plugin=example')).text()).toContain('watch')
   // It waits while the module is off, and goes on once it is switched on.
   await expect.poll(async () => (await page.request.get('/api/data-migrations')).json(), { timeout: 60_000 }).toMatchObject([{ id: 'example:recount', version: 1, state: 'done' }])
 })
@@ -140,7 +140,7 @@ test('answers its public and account routes, and keeps an account’s own rows, 
     expect(await found.text()).toContain(`Mine ${stamp}`)
     const erased = await page.request.post('/api/privacy/erase', { data: { email } })
     expect(erased.ok(), await erased.text()).toBe(true)
-    expect(await (await page.request.get('/api/plugins/example/items')).text()).not.toContain(`Mine ${stamp}`)
+    expect(await (await page.request.get('/api/packages/example/items')).text()).not.toContain(`Mine ${stamp}`)
   } finally {
     await visitor.dispose()
   }
@@ -152,16 +152,16 @@ test('refuses a member without the permission', async ({ page, playwright, baseU
   const editor = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { 'origin': new URL(baseURL!).origin, 'x-forwarded-for': '198.51.100.77' }, storageState: { cookies: [], origins: [] } })
   try {
     expect((await editor.post('/api/auth/login', { data: { email, password: PASSWORD } })).ok()).toBe(true)
-    expect((await editor.get('/api/plugins/example/items')).status()).toBe(200)
-    expect((await editor.post('/api/plugins/example/items', { data: { name: 'No' } })).status()).toBe(403)
-    expect((await editor.post('/api/plugins/example/double', { data: { n: 1 } })).status()).toBe(403)
+    expect((await editor.get('/api/packages/example/items')).status()).toBe(200)
+    expect((await editor.post('/api/packages/example/items', { data: { name: 'No' } })).status()).toBe(403)
+    expect((await editor.post('/api/packages/example/double', { data: { n: 1 } })).status()).toBe(403)
   } finally {
     await editor.dispose()
   }
 })
 
 test('takes a signed webhook, and only a signed one', async ({ page }) => {
-  expect((await page.request.put('/api/plugins/catalog/example/settings', { data: { values: { hookSecret: SECRET } } })).ok()).toBe(true)
+  expect((await page.request.put('/api/packages/catalog/example/settings', { data: { values: { hookSecret: SECRET } } })).ok()).toBe(true)
   const body = JSON.stringify({ hello: stamp })
   const id = `msg_${stamp}`
   const at = Math.floor(Date.now() / 1000)
@@ -190,18 +190,18 @@ test('answers its MCP tool', async ({ page, playwright, baseURL }) => {
 test('is listed where SHADE looks, and shares with a plugin that requires it', async ({ page }) => {
   expect(await (await page.request.get('/api/email/templates')).text()).toContain('item-added')
   expect(await (await page.request.get('/api/retention')).text()).toContain('Example holds')
-  const asked = await (await page.request.get('/api/plugins/example-guest/ask')).json()
+  const asked = await (await page.request.get('/api/packages/example-guest/ask')).json()
   expect(asked).toMatchObject({ count: { items: expect.any(Number) }, greetings: [['hello']] })
 })
 
 test('reports its data, and stays on while a plugin requires it', async ({ page }) => {
-  expect(await (await page.request.get('/api/plugins/catalog/example/export')).text()).toContain('example_items')
+  expect(await (await page.request.get('/api/packages/catalog/example/export')).text()).toContain('example_items')
   const refused = await enable(page.request, 'example', false)
   expect(refused.ok()).toBe(false)
   expect(await refused.text()).toContain('example-guest')
   expect((await enable(page.request, 'example-guest', false)).ok()).toBe(true)
   expect((await enable(page.request, 'example', false)).ok()).toBe(true)
-  expect((await page.request.get('/api/plugins/example/items')).status()).toBe(404)
+  expect((await page.request.get('/api/packages/example/items')).status()).toBe(404)
 })
 
 const readToken = async (api: APIRequestContext) => ({ authorization: `Bearer ${await token(api, { name: `Read ${randomUUID()}`, kind: 'read' })}` })
@@ -214,7 +214,7 @@ const visitorOf = async (api: APIRequestContext, playwright: { request: { newCon
 
 test('warns from its guard, which reads its own rows, and keeps a mark from its enable and disable hooks', async ({ page }) => {
   await addItem(page.request, `Guarded ${stamp}`)
-  expect(await (await page.request.get('/api/plugins/catalog/example/impact')).text()).toContain('It still has items.')
+  expect(await (await page.request.get('/api/packages/catalog/example/impact')).text()).toContain('It still has items.')
   // `by: null`: the hooks act with the admin's rights, in a context made for the module.
   expect(await mark(page.request, 'enabled')).toEqual({ by: null })
   expect(await mark(page.request, 'disabled')).toEqual({ by: null })
@@ -231,7 +231,7 @@ test('previews its set on a frontend, and gives its published notes their addres
   const made = await page.request.post('/api/frontends', { data: { name: `Preview ${stamp}`, address: `https://preview-${stamp}.example.org`, previewPath: '/preview' } })
   expect(made.ok(), await made.text()).toBe(true)
   const frontend = (await made.json()) as { id?: string, frontend?: { id: string } }
-  const link = await page.request.post('/api/plugins/example/previews', { data: { frontendId: frontend.id ?? frontend.frontend!.id } })
+  const link = await page.request.post('/api/packages/example/previews', { data: { frontendId: frontend.id ?? frontend.frontend!.id } })
   expect(link.ok(), await link.text()).toBe(true)
   const { token: preview } = (await link.json()) as { token: string }
   const headers = await readToken(page.request)
@@ -243,7 +243,7 @@ test('previews its set on a frontend, and gives its published notes their addres
   expect(created.ok(), await created.text()).toBe(true)
   expect((await page.request.post(`/api/collections/example-notes/${((await created.json()) as { id: string }).id}/publish`, { data: {} })).ok()).toBe(true)
   await expect.poll(async () => (await page.request.get('/api/v1/content/data/collection:example-notes', { headers })).text()).toContain(`/notes/${slug}`)
-  const impact = (await (await page.request.get('/api/plugins/catalog/example/impact')).json()) as { itemPages: number }
+  const impact = (await (await page.request.get('/api/packages/catalog/example/impact')).json()) as { itemPages: number }
   expect(impact.itemPages).toBeGreaterThan(0)
 })
 
@@ -252,18 +252,18 @@ test('lists its items as uses of a media item', async ({ page }) => {
   const uploaded = await page.request.post('/api/media', { multipart: { file: { name: `dot-${stamp}.png`, mimeType: 'image/png', buffer: png } } })
   expect(uploaded.ok(), await uploaded.text()).toBe(true)
   const [media] = (await uploaded.json()) as [{ id: string }]
-  expect((await page.request.post('/api/plugins/example/items', { data: { name: `Pictured ${stamp}`, imageId: media.id } })).ok()).toBe(true)
+  expect((await page.request.post('/api/packages/example/items', { data: { name: `Pictured ${stamp}`, imageId: media.id } })).ok()).toBe(true)
   expect(await (await page.request.get(`/api/media/${media.id}/usage`)).text()).toContain(`Pictured ${stamp}`)
 })
 
 test('feeds the One-Stop-Shop report, hears of a failure, and reads what others contribute and share', async ({ page, playwright, baseURL }) => {
   const report = (await (await page.request.get('/api/tax/oss?quarter=2026-Q4')).json()) as { sources: string[] }
   expect(report.sources).toContain('example')
-  expect((await page.request.post('/api/plugins/example/fail', { data: {} })).status()).toBe(500)
+  expect((await page.request.post('/api/packages/example/fail', { data: {} })).status()).toBe(500)
   await expect.poll(() => mark(page.request, 'forwarded'), { timeout: 30_000 }).toMatchObject({ message: expect.stringContaining('on purpose') })
   // `accepts`: the guest's tips. `shares`: the guest reads the notes, and checks the shared role's ability.
-  expect(await (await page.request.get('/api/plugins/example/tips')).text()).toContain('Read the README')
-  const notes = await page.request.get('/api/plugins/example-guest/notes')
+  expect(await (await page.request.get('/api/packages/example/tips')).text()).toContain('Read the README')
+  const notes = await page.request.get('/api/packages/example-guest/notes')
   expect(notes.ok(), await notes.text()).toBe(true)
   const visitor = await visitorOf(page.request, playwright, baseURL)
   try {
@@ -279,7 +279,7 @@ test('feeds the One-Stop-Shop report, hears of a failure, and reads what others 
 })
 
 test('serves a signed link of its purpose, which works once', async ({ page, playwright, baseURL }) => {
-  const issued = await page.request.post('/api/plugins/example/links', { data: {} })
+  const issued = await page.request.post('/api/packages/example/links', { data: {} })
   expect(issued.ok(), await issued.text()).toBe(true)
   const { token: secret } = (await issued.json()) as { token: string }
   const link = { owner: 'example', purpose: 'confirm', token: secret }
@@ -386,7 +386,7 @@ test('is uninstalled with its data, saying so from its uninstall hook', async ({
   expect((await enable(page.request, 'example-guest', false)).ok()).toBe(true)
   expect((await enable(page.request, 'example', false)).ok()).toBe(true)
   for (const name of ['example-guest', 'example']) {
-    const gone = await page.request.post(`/api/plugins/catalog/${name}/uninstall`, { data: { confirm: name } })
+    const gone = await page.request.post(`/api/packages/catalog/${name}/uninstall`, { data: { confirm: name } })
     expect(gone.ok(), await gone.text()).toBe(true)
   }
   expect(await (await page.request.get('/api/audit?action=example.plugin.removed')).text()).toMatch(/Uninstalled the example with [1-9]\d* items/)

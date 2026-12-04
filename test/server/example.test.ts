@@ -49,7 +49,7 @@ describe('the example plugin on the server', () => {
     const console = fileURLToPath(new URL('../../../../shade/apps/api/src/console/rotate-secrets.ts', import.meta.url))
     const rotate = () => spawnSync(process.execPath, [console], {
       encoding: 'utf8',
-      env: { ...process.env, NODE_ENV: 'development', DATABASE_URL: url.href, REDIS_URL: 'redis://:shade@localhost:6379', APP_SECRET: randomBytes(48).toString('base64'), SHADE_DEV_PLUGINS: `${folder},${join(folder, 'testing/example-guest')}` }
+      env: { ...process.env, NODE_ENV: 'development', DATABASE_URL: url.href, REDIS_URL: 'redis://:shade@localhost:6379', APP_SECRET: randomBytes(48).toString('base64'), SHADE_DEV_MODULES: `${folder},${join(folder, 'testing/example-guest')}` }
     })
     // `contractAfter`: this version waits for `recount`, which never ran on this database.
     expect(rotate().stderr).toContain('its data migration recount must be done at version 1 or later first')
