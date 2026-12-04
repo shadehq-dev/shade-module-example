@@ -77,7 +77,7 @@ describe('the example plugin on the server', () => {
       const trusted = [{ name: 'test', publicKey: /[A-Za-z0-9+/]{40,}={0,2}/.exec(made)![0] }]
       expect(signatureOf(pkg, trusted)).toEqual({ status: 'trusted', key: 'test' })
       expect(() => signatureOf({ ...pkg, version: '9.9.9' }, trusted)).toThrow('does not match')
-      expect(Object.keys(pkg.files)).toEqual(expect.arrayContaining(['plugin.mjs', 'site/index.ts', 'migrations/meta/_journal.json', 'admin/locales/en.json']))
+      expect(Object.keys(pkg.files)).toEqual(expect.arrayContaining(['module.mjs', 'site/index.ts', 'migrations/meta/_journal.json', 'admin/locales/en.json']))
       expect(Object.keys(pkg.files).some(name => name.startsWith('admin-dist/'))).toBe(true)
     } finally {
       rmSync(work, { recursive: true, force: true })

@@ -54,7 +54,7 @@ Some tests set the clock back in the database (retention) or confirm an account'
 ## Working on it
 
 SHADE's packages are not on npm yet, so this repository installs only inside the SHADE workspace, as
-`plugins/example`. From that folder:
+`modules/example`. From that folder:
 
 ```sh
 pnpm typecheck
