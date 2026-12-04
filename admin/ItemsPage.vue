@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The plugin's admin screen: its items, read from its session route. Compiled into the package. */
+/** The module's admin screen: its items, read from its session route. Compiled into the package. */
 const { t } = useI18n()
 useSeoMeta({ title: () => t('example.title') })
 const { data } = await useFetch<{ id: string, name: string }[]>('/api/plugins/example/items')

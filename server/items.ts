@@ -1,6 +1,6 @@
 import {
-  emit, enqueueJob, findOrAddContact, inTransaction, ownedBy, parseInput, pluginKv, requestRebuild, type PluginAccount, type ServiceContext, type ShadePlugin
-} from '@shadestack/plugin-sdk/server'
+  emit, enqueueJob, findOrAddContact, inTransaction, ownedBy, parseInput, moduleKv, requestRebuild, type ModuleAccount, type ServiceContext, type ShadeModule
+} from '@shadestack/module-sdk/server'
 import { count, desc, eq, sql } from 'drizzle-orm'
 import * as z from 'zod'
 import { exampleItems, exampleProfiles } from './tables.sql.ts'
@@ -19,7 +19,7 @@ export const listItems = (ctx: ServiceContext) =>
  * Adds an item in one transaction with its event (`example.item.added`) and its queued job (`tally`), so neither is
  * lost nor sent for a row that was rolled back. An address becomes core's contact; the item refers to it.
  */
-export async function addItem(ctx: ServiceContext, body: unknown, account?: PluginAccount): Promise<{ id: string }> {
+export async function addItem(ctx: ServiceContext, body: unknown, account?: ModuleAccount): Promise<{ id: string }> {
   const input = parseInput(ItemInput, body)
   const id = await inTransaction(ctx, async (tx) => {
     const email = input.email ?? account?.email
@@ -34,12 +34,12 @@ export async function addItem(ctx: ServiceContext, body: unknown, account?: Plug
 }
 
 /** The items that show a media item: SHADE lists them as its uses (manifest `mediaUsers`). */
-export const itemsShowing: NonNullable<ShadePlugin['mediaUsers']> = async (db, mediaId) =>
+export const itemsShowing: NonNullable<ShadeModule['mediaUsers']> = async (db, mediaId) =>
   (await db.select({ name: exampleItems.name }).from(exampleItems).where(eq(exampleItems.imageId, mediaId)))
     .map(item => ({ title: item.name, locations: ['Example item'] }))
 
 /** The signed-in account's own items, never another's. */
-export const myItems = (ctx: ServiceContext, account: PluginAccount | undefined) =>
+export const myItems = (ctx: ServiceContext, account: ModuleAccount | undefined) =>
   ctx.db.select({ id: exampleItems.id, name: exampleItems.name }).from(exampleItems).where(ownedBy(exampleItems.accountId, account))
 
 export const findPersonal = (ctx: ServiceContext, accountIds: readonly string[], contactIds: readonly string[]) =>
@@ -52,5 +52,5 @@ export async function erasePersonal(ctx: ServiceContext, accountIds: readonly st
   return found.length
 }
 
-/** Where jobs, schedules and listeners leave a mark in the plugin's key-value store. */
-export const mark = (ctx: ServiceContext, key: string, value: Record<string, unknown> = {}) => pluginKv(ctx).set(key, { by: ctx.actor?.plugin ?? null, ...value })
+/** Where jobs, schedules and listeners leave a mark in the module's key-value store. */
+export const mark = (ctx: ServiceContext, key: string, value: Record<string, unknown> = {}) => moduleKv(ctx).set(key, { by: ctx.actor?.plugin ?? null, ...value })

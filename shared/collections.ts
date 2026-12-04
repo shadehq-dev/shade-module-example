@@ -1,8 +1,8 @@
-import { defineCollection } from '@shadestack/plugin-sdk/shared'
+import { defineCollection } from '@shadestack/module-sdk/shared'
 
 export const NOTES = 'example-notes'
 
-/** One collection: a title, an address and a json field this plugin checks (`example:card`). */
+/** One collection: a title, an address and a json field this module checks (`example:card`). */
 export const exampleNotes = defineCollection({
   slug: 'example-notes',
   labels: { singular: 'Note', plural: 'Notes' },

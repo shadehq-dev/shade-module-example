@@ -1,7 +1,7 @@
-import type { PluginCallContract } from '@shadestack/plugin-sdk/shared'
+import type { ModuleCallContract } from '@shadestack/module-sdk/shared'
 import * as z from 'zod'
 
-/** What a plugin that requires this one may ask it (`provides`, `callPlugin`). */
+/** What a module that requires this one may ask it (`provides`, `callModule`). */
 export const EXAMPLE_CALLS = {
   count: { input: z.strictObject({}), answer: z.strictObject({ items: z.number() }), description: 'How many items there are' }
-} satisfies PluginCallContract
+} satisfies ModuleCallContract
