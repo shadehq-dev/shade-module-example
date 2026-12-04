@@ -4,15 +4,15 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pluginKv } from '@shadestack/plugin-sdk/server'
-import { testInstance, type TestInstance } from '@shadestack/plugin-sdk/testing'
+import { moduleKv } from '@shadestack/module-sdk/server'
+import { testInstance, type TestInstance } from '@shadestack/module-sdk/testing'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-// The SDK builds, signs (`shade-plugin`) but gives no way to verify: this one check reads SHADE's own.
-import { signatureOf } from '../../../../shade/shade/features/plugin-manager/server/signatures.ts'
-import example from '../../plugin.ts'
+// The SDK builds, signs (`shade-module`) but gives no way to verify: this one check reads SHADE's own.
+import { signatureOf } from '../../../../shade/shade/features/packages/server/signatures.ts'
+import example from '../../module.ts'
 import { exampleItems } from '../../server/tables.sql.ts'
-import guest from '../../testing/example-guest/plugin.ts'
+import guest from '../../testing/example-guest/module.ts'
 
 /*
  * What no endpoint shows, on a real database with row-level security. What a request can reach is tested through the
@@ -24,7 +24,7 @@ describe('the example plugin on the server', () => {
   let instance: TestInstance
 
   beforeAll(async () => {
-    instance = await testInstance([example, guest], { pluginDirs: { 'example': folder, 'example-guest': join(folder, 'testing/example-guest') } })
+    instance = await testInstance([example, guest], { moduleDirs: { 'example': folder, 'example-guest': join(folder, 'testing/example-guest') } })
   })
   afterAll(async () => {
     await instance.close()
@@ -42,7 +42,7 @@ describe('the example plugin on the server', () => {
   })
 
   it('is left out by a command until its data migration is done, then asked to seal its own secrets again', async () => {
-    await pluginKv(own()).set('enabled', { by: null })
+    await moduleKv(own()).set('enabled', { by: null })
     const [row] = await instance.owner.execute<{ name: string }>(sql`select current_database() as name`)
     const url = new URL(process.env.SHADE_TEST_DATABASE_URL!)
     url.pathname = `/${row!.name}`
@@ -61,12 +61,12 @@ describe('the example plugin on the server', () => {
   // The one part nothing runs on demand: a schedule is first due after its interval, an hour here.
   it('runs its schedule', async () => {
     await example.schedules![0]!.run(own(), new AbortController().signal)
-    expect(await pluginKv(own()).get('tidied')).not.toBeNull()
+    expect(await moduleKv(own()).get('tidied')).not.toBeNull()
   })
 
   it('builds a package that verifies once signed with a new key, and not once changed', () => {
     const work = mkdtempSync(join(tmpdir(), 'shade-example-'))
-    const cli = fileURLToPath(new URL('../../../../shade/shade/plugin-sdk/bin/shade-plugin.mjs', import.meta.url))
+    const cli = fileURLToPath(new URL('../../../../shade/shade/module-sdk/bin/shade-module.mjs', import.meta.url))
     const run = (...args: string[]) => execFileSync(process.execPath, [cli, ...args], { cwd: work, encoding: 'utf8' })
     try {
       run('build', folder, '--out', work)

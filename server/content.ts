@@ -1,4 +1,4 @@
-import { pathOf, type AddressSource, type FieldCheck, type ItemPaths, type PublishedAddress, type ShadePlugin } from '@shadestack/plugin-sdk/server'
+import { pathOf, type AddressSource, type FieldCheck, type ItemPaths, type PublishedAddress, type ShadeModule } from '@shadestack/module-sdk/server'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { NOTES } from '../shared/collections.ts'
 import { exampleNotes as notes } from './collections.generated.sql.ts'
@@ -35,8 +35,8 @@ export const noteAddresses: AddressSource = {
 
 export const noteItemPaths: ItemPaths = async (_db, collection) => (collection === NOTES ? slug => `/notes/${slug}` : null)
 
-/** The versions this plugin holds: core's retention keeps them. Content reads the table named in `tables`, and no other. */
-export const keptVersions: NonNullable<ShadePlugin['keptVersions']> = {
+/** The versions this module holds: core's retention keeps them. Content reads the table named in `tables`, and no other. */
+export const keptVersions: NonNullable<ShadeModule['keptVersions']> = {
   tables: [exampleHolds],
   versions: (db, collection, entryId) => db.select({ id: sql<string>`lower(${exampleHolds.versionId}::text)` }).from(exampleHolds)
     .where(and(eq(exampleHolds.collection, collection), entryId ? inArray(exampleHolds.entryId, [entryId]) : undefined))

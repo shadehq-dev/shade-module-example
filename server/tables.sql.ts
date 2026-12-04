@@ -1,7 +1,7 @@
-import { accountReference, contactReference, createdAt, id } from '@shadestack/plugin-sdk/server'
+import { accountReference, contactReference, createdAt, id } from '@shadestack/module-sdk/server'
 import { index, pgTable, text, uuid } from 'drizzle-orm/pg-core'
 
-/** The plugin's own rows. An item may belong to a contact (an address) and to an account (a signed-in person), and show a media item. */
+/** The module's own rows. An item may belong to a contact (an address) and to an account (a signed-in person), and show a media item. */
 export const exampleItems = pgTable('example_items', {
   id: id(),
   name: text('name').notNull(),
@@ -20,7 +20,7 @@ export const exampleProfiles = pgTable('example_profiles', {
   nickname: text('nickname').notNull()
 })
 
-/** Versions of entries this plugin waits to publish: content keeps them from retention (manifest `keptVersions`). */
+/** Versions of entries this module waits to publish: content keeps them from retention (manifest `keptVersions`). */
 export const exampleHolds = pgTable('example_holds', {
   id: id(),
   collection: text('collection').notNull(),

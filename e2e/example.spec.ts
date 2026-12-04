@@ -5,7 +5,7 @@ import { createTeamMember, onDatabase, setUpEmail } from '@shadestack/e2e/helper
 /*
  * Each part of the manifest through the running API, signed in as the test admin unless a test says otherwise: fire the
  * request, check what comes back. The tests run in order on one instance; `example-guest` (testing/) is the other side
- * of what plugins share. What no endpoint reaches is in test/server/.
+ * of what modules share. What no endpoint reaches is in test/server/.
  */
 const stamp = Date.now()
 const SECRET = `whsec_${Buffer.from(`example secret ${stamp}`).toString('base64')}`
@@ -33,7 +33,7 @@ const token = async (api: APIRequestContext, data: Record<string, unknown>) => {
   return ((await made.json()) as { raw: string }).raw
 }
 
-// The plugin needs accounts, and accounts need email, before it can be switched on.
+// The module needs accounts, and accounts need email, before it can be switched on.
 test.beforeEach(async ({ page }) => {
   await setUpEmail(page.request)
   expect((await page.request.put('/api/accounts/settings', { data: { enabled: true } })).ok()).toBe(true)
@@ -77,7 +77,7 @@ test('runs its job, tells a plugin that listens, and asks for a rebuild', async 
   const id = await addItem(page.request, `Job ${stamp}`)
   await marked(page.request, `tallied:${id}`)
   await expect.poll(async () => ((await (await page.request.get(`/api/plugins/example-guest/heard/${id}`)).json()) as { mark: unknown }).mark, { timeout: 30_000 }).toEqual({ heard: true })
-  // The rebuild step runs as the plugin, with the reasons gathered.
+  // The rebuild step runs as the module, with the reasons gathered.
   await expect.poll(() => mark(page.request, 'rebuilt'), { timeout: 30_000 }).toHaveProperty('reasons')
 })
 
@@ -86,7 +86,7 @@ test('runs its process, thread task and data migration, and lists its schedule',
   expect(await (await page.request.get('/api/plugins/health')).text()).toContain('tidy')
   expect(await (await page.request.post('/api/plugins/example/double', { data: { n: 21 } })).json()).toEqual({ status: 'done', result: { doubled: 42 } })
   expect(await (await page.request.get('/api/plugins/processes?plugin=example')).text()).toContain('watch')
-  // It waits while the plugin is off, and goes on once it is switched on.
+  // It waits while the module is off, and goes on once it is switched on.
   await expect.poll(async () => (await page.request.get('/api/data-migrations')).json(), { timeout: 60_000 }).toMatchObject([{ id: 'example:recount', version: 1, state: 'done' }])
 })
 
@@ -215,7 +215,7 @@ const visitorOf = async (api: APIRequestContext, playwright: { request: { newCon
 test('warns from its guard, which reads its own rows, and keeps a mark from its enable and disable hooks', async ({ page }) => {
   await addItem(page.request, `Guarded ${stamp}`)
   expect(await (await page.request.get('/api/plugins/catalog/example/impact')).text()).toContain('It still has items.')
-  // `by: null`: the hooks act with the admin's rights, in a context made for the plugin.
+  // `by: null`: the hooks act with the admin's rights, in a context made for the module.
   expect(await mark(page.request, 'enabled')).toEqual({ by: null })
   expect(await mark(page.request, 'disabled')).toEqual({ by: null })
 })
@@ -380,7 +380,7 @@ test('writes its own files into the instance export', async ({ page, playwright,
   }
 })
 
-// Last: it deletes the plugin's data.
+// Last: it deletes the module's data.
 test('is uninstalled with its data, saying so from its uninstall hook', async ({ page }) => {
   await addItem(page.request, `Last ${stamp}`)
   expect((await enable(page.request, 'example-guest', false)).ok()).toBe(true)
