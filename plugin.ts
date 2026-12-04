@@ -1,17 +1,19 @@
 import {
-  assertCan, definePlugin, definePluginCalls, defineMcpTool, parseInput, pluginKv, runThreadTask, type PluginRequest, type ServiceContext
+  assertCan, createSetPreview, definePlugin, definePluginCalls, defineMcpTool, inTransaction, issueLink, parseInput, pluginContributions, pluginKv, recordAudit,
+  runThreadTask, type PluginRequest, type ServiceContext
 } from '@shadestack/plugin-sdk/server'
 import { lt } from 'drizzle-orm'
 import * as z from 'zod'
 import { collectionTables } from './server/collections.generated.sql.ts'
 import { cardCheck, cardText, keptVersions, noteAddresses, noteItemPaths } from './server/content.ts'
-import { addItem, countItems, erasePersonal, findPersonal, ItemInput, listItems, mark, myItems } from './server/items.ts'
+import { addItem, countItems, erasePersonal, findPersonal, ItemInput, itemsShowing, listItems, mark, myItems } from './server/items.ts'
 import { exampleHolds, exampleItems, exampleProfiles } from './server/tables.sql.ts'
 import { ACTIONS } from './shared/actions.ts'
 import { EXAMPLE_CALLS } from './shared/calls.ts'
 import { exampleNotes, NOTES } from './shared/collections.ts'
 
 const DoubleInput = z.strictObject({ n: z.number() })
+const PreviewInput = z.strictObject({ frontendId: z.uuid() })
 
 const byIp = { limit: 60, windowMs: 60_000, key: 'ip' } as const
 
@@ -74,7 +76,7 @@ export default definePlugin({
   keptVersions,
   paths: { addresses: [noteAddresses], itemPaths: noteItemPaths },
   previewSets: async (_ctx, subject) => (subject === 'notes' ? { name: 'Example notes', items: [] } : null),
-  mediaUsers: async () => [],
+  mediaUsers: itemsShowing,
   dataSources: [{
     name: 'example.items',
     label: 'Example items',
@@ -106,6 +108,24 @@ export default definePlugin({
       { method: 'POST', path: '/double', handler: async (ctx, request) => {
         assertCan(ctx.actor, 'example.manage')
         return runThreadTask(ctx, 'double', parseInput(DoubleInput, request.body), { timeoutMs: 10_000 })
+      } },
+      // A preview link for the set `previewSets` gives, a signed link of the purpose in `links`, what other plugins
+      // contribute to `accepts`, and a failure for `errorForwarding` to hear of.
+      { method: 'POST', path: '/previews', handler: async (ctx, request) => {
+        assertCan(ctx.actor, 'example.manage')
+        return createSetPreview(ctx, { subject: 'notes', ...parseInput(PreviewInput, request.body) })
+      } },
+      { method: 'POST', path: '/links', handler: async (ctx) => {
+        assertCan(ctx.actor, 'example.manage')
+        return issueLink(ctx, { purpose: 'confirm', subject: 'example', expiresInMs: 60 * 60_000 })
+      } },
+      { method: 'GET', path: '/tips', handler: async (ctx) => {
+        assertCan(ctx.actor, 'example.read')
+        return { tips: pluginContributions('example', 'tips') }
+      } },
+      { method: 'POST', path: '/fail', handler: async (ctx) => {
+        assertCan(ctx.actor, 'example.manage')
+        throw new Error('The example failed on purpose')
       } },
       { method: 'POST', path: '/hook', auth: 'public', rateLimit: byIp, webhook: { scheme: 'standard', secret: 'hookSecret' }, handler: async ctx => mark(ctx, 'hooked') }
     ]
@@ -140,7 +160,7 @@ export default definePlugin({
     pages: [{ path: '/plugins/example/items', name: 'example-items', file: 'admin/ItemsPage.vue' }],
     sidebar: [{ label: 'example.sidebar', icon: 'i-lucide-box', to: '/plugins/example/items', requires: 'example.read' }]
   },
-  adminFrames: async () => [],
+  adminFrames: async () => ['https://preview.example.org'],
   allowedSources: { site: { frame: ['https://map.example.org'] } },
   consent: {
     categories: [{ key: 'map', label: 'consent.map.label', description: 'consent.map.description', purpose: 'consent.map.purpose', hosts: ['https://map.example.org'], privacyUrl: 'https://map.example.org/privacy' }],
@@ -187,14 +207,19 @@ export default definePlugin({
   export: async (ctx, write) => write('items.json', JSON.stringify(await listItems(ctx))),
   taxSales: async () => [],
   alerts: { rules: [{ name: 'refused-items', title: { en: 'Many refused items', nl: 'Veel geweigerde items' }, help: { en: 'Check who is adding items.', nl: 'Kijk wie items toevoegt.' }, burst: { action: 'example.item.refused', count: 20, windowMinutes: 5 } }] },
-  errorForwarding: { forward: async () => 'declined' },
+  // `declined`: SHADE sends the error on itself, if the operator set that up.
+  errorForwarding: { forward: async (ctx, error) => {
+    await mark(ctx, 'forwarded', { message: error.message })
+    return 'declined'
+  } },
 
   // Its life and its health.
   guards: async ctx => ((await countItems(ctx)) ? [{ level: 'warn', message: 'It still has items.' }] : []),
   health: async ctx => ({ ok: true, note: `${await countItems(ctx)} items` }),
   onEnable: async ctx => mark(ctx, 'enabled'),
   onDisable: async ctx => mark(ctx, 'disabled'),
-  onUninstall: async ctx => mark(ctx, 'uninstalled'),
+  // Its key-value store goes with the uninstall: what it leaves behind is an audit entry.
+  onUninstall: async ctx => inTransaction(ctx, async tx => recordAudit(tx.db, tx, { action: 'example.plugin.removed', targetType: 'plugin', targetId: 'example', summary: `Uninstalled the example with ${await countItems(tx)} items` })),
   onSecretsRotated: async ctx => ((await pluginKv(ctx).get('enabled')) ? 1 : 0),
 
   // Between plugins: what it shares, offers, takes and hands over. `requires` is the other side, in its test's guest.

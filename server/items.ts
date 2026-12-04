@@ -1,11 +1,11 @@
 import {
-  emit, enqueueJob, findOrAddContact, inTransaction, ownedBy, parseInput, pluginKv, requestRebuild, type PluginAccount, type ServiceContext
+  emit, enqueueJob, findOrAddContact, inTransaction, ownedBy, parseInput, pluginKv, requestRebuild, type PluginAccount, type ServiceContext, type ShadePlugin
 } from '@shadestack/plugin-sdk/server'
 import { count, desc, eq, sql } from 'drizzle-orm'
 import * as z from 'zod'
 import { exampleItems, exampleProfiles } from './tables.sql.ts'
 
-export const ItemInput = z.strictObject({ name: z.string().trim().min(1).max(200), email: z.email().optional() })
+export const ItemInput = z.strictObject({ name: z.string().trim().min(1).max(200), email: z.email().optional(), imageId: z.uuid().optional() })
 
 export async function countItems(ctx: ServiceContext): Promise<number> {
   const [row] = await ctx.db.select({ total: count() }).from(exampleItems)
@@ -24,7 +24,7 @@ export async function addItem(ctx: ServiceContext, body: unknown, account?: Plug
   const id = await inTransaction(ctx, async (tx) => {
     const email = input.email ?? account?.email
     const contactId = email ? await findOrAddContact(tx, { email }) : null
-    const [row] = await tx.db.insert(exampleItems).values({ name: input.name, contactId, accountId: account?.id ?? null }).returning({ id: exampleItems.id })
+    const [row] = await tx.db.insert(exampleItems).values({ name: input.name, imageId: input.imageId ?? null, contactId, accountId: account?.id ?? null }).returning({ id: exampleItems.id })
     await emit(tx, 'item.added', { type: 'item', id: row!.id }, { name: input.name })
     await enqueueJob(tx, 'tally', { item: row!.id }, { key: `item:${row!.id}` })
     return row!.id
@@ -32,6 +32,11 @@ export async function addItem(ctx: ServiceContext, body: unknown, account?: Plug
   requestRebuild(ctx, 'an example item was added')
   return { id }
 }
+
+/** The items that show a media item: SHADE lists them as its uses (manifest `mediaUsers`). */
+export const itemsShowing: NonNullable<ShadePlugin['mediaUsers']> = async (db, mediaId) =>
+  (await db.select({ name: exampleItems.name }).from(exampleItems).where(eq(exampleItems.imageId, mediaId)))
+    .map(item => ({ title: item.name, locations: ['Example item'] }))
 
 /** The signed-in account's own items, never another's. */
 export const myItems = (ctx: ServiceContext, account: PluginAccount | undefined) =>
