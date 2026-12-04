@@ -35,7 +35,7 @@ const untilStopped = (signal: AbortSignal) => new Promise<void>((resolve) => {
 export default defineModule({
   name: 'example',
   version: '0.1.0',
-  shade: '^0.1.0',
+  shade: '^0.1.0-next.0',
   description: 'The complete example: every part of the manifest once.',
 
   capabilities: {
