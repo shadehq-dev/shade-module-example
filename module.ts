@@ -157,8 +157,8 @@ export default defineModule({
   },
   admin: {
     locales: 'admin/locales',
-    pages: [{ path: '/plugins/example/items', name: 'example-items', file: 'admin/ItemsPage.vue' }],
-    sidebar: [{ label: 'example.sidebar', icon: 'i-lucide-box', to: '/plugins/example/items', requires: 'example.read' }]
+    pages: [{ path: '/modules/example/items', name: 'example-items', file: 'admin/ItemsPage.vue' }],
+    sidebar: [{ label: 'example.sidebar', icon: 'i-lucide-box', to: '/modules/example/items', requires: 'example.read' }]
   },
   adminFrames: async () => ['https://preview.example.org'],
   allowedSources: { site: { frame: ['https://map.example.org'] } },

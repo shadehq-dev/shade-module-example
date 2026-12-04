@@ -54,7 +54,7 @@ test('is installed as a signed package, with its capabilities, its own tables an
 test('shows its items on its admin screen', async ({ page }) => {
   const name = `Screen ${stamp}`
   await addItem(page.request, name)
-  await page.goto('/plugins/example/items')
+  await page.goto('/modules/example/items')
   await expect(page.getByTestId('example-items')).toContainText(name)
 })
 
