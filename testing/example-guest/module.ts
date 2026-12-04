@@ -9,7 +9,7 @@ import { EXAMPLE_CALLS } from '../../shared/calls.ts'
 export default defineModule({
   name: 'example-guest',
   version: '0.1.0',
-  shade: '^0.1.0',
+  shade: '^0.1.0-next.0',
   description: 'Test only: the other side of the example plugin.',
   requires: { example: '^0.1.0' },
   accepts: { greetings: z.array(z.string()) },
