@@ -7,7 +7,7 @@ small as the part allows. It does nothing a business needs, so don't install it 
 through `@shadestack/module-sdk`, and works with SHADE `^0.1.0`.
 
 Start with [module.ts](module.ts). The pages about each part are under
-[Modules](https://docs.shadehq.dev/developers/plugins) in the documentation.
+[Modules](https://docs.shadehq.dev/developers/modules) in the documentation.
 
 ## Where each part is
 
