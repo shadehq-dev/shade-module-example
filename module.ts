@@ -219,7 +219,7 @@ export default defineModule({
   onEnable: async ctx => mark(ctx, 'enabled'),
   onDisable: async ctx => mark(ctx, 'disabled'),
   // Its key-value store goes with the uninstall: what it leaves behind is an audit entry.
-  onUninstall: async ctx => inTransaction(ctx, async tx => recordAudit(tx.db, tx, { action: 'example.plugin.removed', targetType: 'plugin', targetId: 'example', summary: `Uninstalled the example with ${await countItems(tx)} items` })),
+  onUninstall: async ctx => inTransaction(ctx, async tx => recordAudit(tx.db, tx, { action: 'example.plugin.removed', targetType: 'package', targetId: 'example', summary: `Uninstalled the example with ${await countItems(tx)} items` })),
   onSecretsRotated: async ctx => ((await moduleKv(ctx).get('enabled')) ? 1 : 0),
 
   // Between modules: what it shares, offers, takes and hands over. `requires` is the other side, in its test's guest.
