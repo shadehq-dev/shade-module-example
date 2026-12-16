@@ -3,8 +3,9 @@
 # The complete example
 
 A SHADE module (`example`) for module authors to read and copy from. It uses every part of the manifest once, each as
-small as the part allows. It does nothing a business needs, so don't install it on a live instance. It uses SHADE only
-through `@shadestack/module-sdk`, and works with SHADE `^0.1.0`.
+small as the part allows — every part but `errorForwarding`: the [error-forwarding module](https://github.com/shadehq-dev/shade-module-error-forwarding)
+owns that one, and only one module may forward errors. It does nothing a business needs, so don't install it on a live
+instance. It uses SHADE only through `@shadestack/module-sdk`, and works with SHADE `^0.1.0`.
 
 Start with [module.ts](module.ts). The pages about each part are under
 [Modules](https://docs.shadehq.dev/developers/modules) in the documentation.
@@ -31,7 +32,7 @@ Start with [module.ts](module.ts). The pages about each part are under
 | Admin texts, Dutch labels and error messages | [admin/locales/](admin/locales/) |
 | `links`, `mcp` | [module.ts](module.ts) |
 | `emits`, `on`, `realtime`, `jobs`, `schedules`, `processes`, `threadTasks`, `dataMigrations`, `contractAfter` | [module.ts](module.ts) |
-| `personalData`, `retention`, `export`, `taxSales`, `alerts`, `errorForwarding` | [module.ts](module.ts), [server/items.ts](server/items.ts) |
+| `personalData`, `retention`, `export`, `taxSales`, `alerts` | [module.ts](module.ts), [server/items.ts](server/items.ts) |
 | `guards`, `health`, `onEnable`, `onDisable`, `onUninstall`, `onSecretsRotated` | [module.ts](module.ts) |
 | `shares`, `provides`, `accepts`, `contributes` | [module.ts](module.ts), [shared/calls.ts](shared/calls.ts) |
 | The other side of those: `requires`, hearing the example's event | [testing/example-guest/module.ts](testing/example-guest/module.ts) |

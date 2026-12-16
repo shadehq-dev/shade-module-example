@@ -28,15 +28,16 @@ const untilStopped = (signal: AbortSignal) => new Promise<void>((resolve) => {
 })
 
 /**
- * The complete example: one module that uses every part of the manifest once, as small as each allows. It is for
- * reading and copying, not for a live instance. The README says which part is in which file; the parts are in the
- * order the README gives them.
+ * The complete example: one module that uses every part of the manifest once, as small as each allows — every part
+ * but `errorForwarding`: the error-forwarding module owns that one, and only one module may forward errors. It is
+ * for reading and copying, not for a live instance. The README says which part is in which file; the parts are in
+ * the order the README gives them.
  */
 export default defineModule({
   name: 'example',
   version: '0.1.0',
   shade: '^0.1.0-next.0',
-  description: 'The complete example: every part of the manifest once.',
+  description: 'The complete example: every part of the manifest once (errorForwarding but).',
 
   capabilities: {
     http: {},
@@ -110,7 +111,7 @@ export default defineModule({
         return runThreadTask(ctx, 'double', parseInput(DoubleInput, request.body), { timeoutMs: 10_000 })
       } },
       // A preview link for the set `previewSets` gives, a signed link of the purpose in `links`, what other modules
-      // contribute to `accepts`, and a failure for `errorForwarding` to hear of.
+      // contribute to `accepts`, and a failing route (its error lands in the error log).
       { method: 'POST', path: '/previews', handler: async (ctx, request) => {
         assertCan(ctx.actor, 'example.manage')
         return createSetPreview(ctx, { subject: 'notes', ...parseInput(PreviewInput, request.body) })
@@ -207,11 +208,6 @@ export default defineModule({
   export: async (ctx, write) => write('items.json', JSON.stringify(await listItems(ctx))),
   taxSales: async () => [],
   alerts: { rules: [{ name: 'refused-items', title: { en: 'Many refused items', nl: 'Veel geweigerde items' }, help: { en: 'Check who is adding items.', nl: 'Kijk wie items toevoegt.' }, burst: { action: 'example.item.refused', count: 20, windowMinutes: 5 } }] },
-  // `declined`: SHADE sends the error on itself, if the operator set that up.
-  errorForwarding: { forward: async (ctx, error) => {
-    await mark(ctx, 'forwarded', { message: error.message })
-    return 'declined'
-  } },
 
   // Its life and its health.
   guards: async ctx => ((await countItems(ctx)) ? [{ level: 'warn', message: 'It still has items.' }] : []),
