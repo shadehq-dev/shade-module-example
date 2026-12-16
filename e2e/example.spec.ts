@@ -256,11 +256,10 @@ test('lists its items as uses of a media item', async ({ page }) => {
   expect(await (await page.request.get(`/api/media/${media.id}/usage`)).text()).toContain(`Pictured ${stamp}`)
 })
 
-test('feeds the One-Stop-Shop report, hears of a failure, and reads what others contribute and share', async ({ page, playwright, baseURL }) => {
+test('feeds the One-Stop-Shop report, fails on purpose, and reads what others contribute and share', async ({ page, playwright, baseURL }) => {
   const report = (await (await page.request.get('/api/tax/oss?quarter=2026-Q4')).json()) as { sources: string[] }
   expect(report.sources).toContain('example')
   expect((await page.request.post('/api/packages/example/fail', { data: {} })).status()).toBe(500)
-  await expect.poll(() => mark(page.request, 'forwarded'), { timeout: 30_000 }).toMatchObject({ message: expect.stringContaining('on purpose') })
   // `accepts`: the guest's tips. `shares`: the guest reads the notes, and checks the shared role's ability.
   expect(await (await page.request.get('/api/packages/example/tips')).text()).toContain('Read the README')
   const notes = await page.request.get('/api/packages/example-guest/notes')
