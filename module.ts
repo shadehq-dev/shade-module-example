@@ -156,9 +156,9 @@ export default defineModule({
   oauth: {
     provider: { authorizeUrl: 'https://auth.example.test/authorize', tokenUrl: 'https://auth.example.test/token', revokeUrl: 'https://auth.example.test/revoke', scopes: ['profile.read'], clientId: 'clientId', clientSecret: 'clientSecret' }
   },
-  admin: {
-    locales: 'admin/locales',
-    pages: [{ path: '/modules/example/items', name: 'example-items', file: 'admin/ItemsPage.vue' }],
+  dash: {
+    locales: 'dash/locales',
+    pages: [{ path: '/modules/example/items', name: 'example-items', file: 'dash/ItemsPage.vue' }],
     sidebar: [{ label: 'example.sidebar', icon: 'i-lucide-box', to: '/modules/example/items', requires: 'example.read' }]
   },
   dashFrames: async () => ['https://preview.example.org'],
