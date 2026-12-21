@@ -49,7 +49,10 @@ describe('the example plugin on the server', () => {
     const console = fileURLToPath(new URL('../../../../shade/apps/api/src/console/rotate-secrets.ts', import.meta.url))
     const rotate = () => spawnSync(process.execPath, [console], {
       encoding: 'utf8',
-      env: { ...process.env, NODE_ENV: 'development', DATABASE_URL: url.href, REDIS_URL: 'redis://:shade@localhost:6379', APP_SECRET: randomBytes(48).toString('base64'), SHADE_DEV_MODULES: `${folder},${join(folder, 'testing/example-guest')}` }
+      // MIGRATE_ON_START and DATABASE_OWNER_URL pinned so the repository's .env cannot leak into the child (NODE_ENV
+      // is 'development' here for the dev modules): the defaults, as on a machine without a .env. The owner's address
+      // names the same database as DATABASE_URL, so the config's same-database check passes whatever .env holds.
+      env: { ...process.env, NODE_ENV: 'development', MIGRATE_ON_START: 'false', DATABASE_URL: url.href, DATABASE_OWNER_URL: url.href, REDIS_URL: 'redis://:shade@localhost:6379', APP_SECRET: randomBytes(48).toString('base64'), SHADE_DEV_MODULES: `${folder},${join(folder, 'testing/example-guest')}` }
     })
     // `contractAfter`: this version waits for `recount`, which never ran on this database.
     expect(rotate().stderr).toContain('its data migration recount must be done at version 1 or later first')
@@ -78,7 +81,7 @@ describe('the example plugin on the server', () => {
       expect(signatureOf(pkg, trusted)).toEqual({ status: 'trusted', key: 'test' })
       expect(() => signatureOf({ ...pkg, version: '9.9.9' }, trusted)).toThrow('does not match')
       expect(Object.keys(pkg.files)).toEqual(expect.arrayContaining(['module.mjs', 'site/index.ts', 'migrations/meta/_journal.json', 'admin/locales/en.json']))
-      expect(Object.keys(pkg.files).some(name => name.startsWith('admin-dist/'))).toBe(true)
+      expect(Object.keys(pkg.files).some(name => name.startsWith('dash-dist/'))).toBe(true)
     } finally {
       rmSync(work, { recursive: true, force: true })
     }
