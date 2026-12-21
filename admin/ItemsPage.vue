@@ -8,7 +8,7 @@ const { data } = await useFetch<{ id: string, name: string }[]>('/api/packages/e
 <template>
   <UDashboardPanel id="example">
     <template #header>
-      <AdminTopBar :title="t('example.title')" />
+      <DashTopBar :title="t('example.title')" />
     </template>
     <template #body>
       <ul class="flex flex-col gap-2 p-4" data-testid="example-items">
