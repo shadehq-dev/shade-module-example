@@ -9,7 +9,7 @@ import { testInstance, type TestInstance } from '@shadestack/module-sdk/testing'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 // The SDK builds, signs (`shade-module`) but gives no way to verify: this one check reads SHADE's own.
-import { signatureOf } from '../../../../shade/shade/features/packages/server/signatures.ts'
+import { signatureOf } from '../../../../shade/shade/modules/packages/packages/server/signatures.ts'
 import example from '../../module.ts'
 import { exampleItems } from '../../server/tables.sql.ts'
 import guest from '../../testing/example-guest/module.ts'
