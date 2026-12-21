@@ -62,7 +62,7 @@ export default defineModule({
     consent: {},
     sharedCollections: {},
     teamRoles: {},
-    adminPlaces: {},
+    dashPlaces: {},
     programs: { names: ['example-model'] }
   },
 
@@ -161,7 +161,7 @@ export default defineModule({
     pages: [{ path: '/modules/example/items', name: 'example-items', file: 'admin/ItemsPage.vue' }],
     sidebar: [{ label: 'example.sidebar', icon: 'i-lucide-box', to: '/modules/example/items', requires: 'example.read' }]
   },
-  adminFrames: async () => ['https://preview.example.org'],
+  dashFrames: async () => ['https://preview.example.org'],
   allowedSources: { site: { frame: ['https://map.example.org'] } },
   consent: {
     categories: [{ key: 'map', label: 'consent.map.label', description: 'consent.map.description', purpose: 'consent.map.purpose', hosts: ['https://map.example.org'], privacyUrl: 'https://map.example.org/privacy' }],

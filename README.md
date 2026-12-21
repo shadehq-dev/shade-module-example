@@ -26,7 +26,7 @@ Start with [module.ts](module.ts). The pages about each part are under
 | `permissions` | [shared/actions.ts](shared/actions.ts), [module.ts](module.ts) |
 | `accounts` (roles, profile table) | [module.ts](module.ts) |
 | `settings`, `oauth` | [module.ts](module.ts) |
-| `admin` (page, sidebar), `adminFrames` | [admin/ItemsPage.vue](admin/ItemsPage.vue), [module.ts](module.ts) |
+| `admin` (page, sidebar), `dashFrames` | [admin/ItemsPage.vue](admin/ItemsPage.vue), [module.ts](module.ts) |
 | The site part: `site/index.ts` exports `head`. `allowedSources`, `consent` hold and gate it | [site/index.ts](site/index.ts), [site/Head.astro](site/Head.astro) |
 | `emailTemplates` and their texts | [module.ts](module.ts), [locales/](locales/) |
 | Admin texts, Dutch labels and error messages | [admin/locales/](admin/locales/) |
