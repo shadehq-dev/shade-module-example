@@ -26,10 +26,10 @@ Start with [module.ts](module.ts). The pages about each part are under
 | `permissions` | [shared/actions.ts](shared/actions.ts), [module.ts](module.ts) |
 | `accounts` (roles, profile table) | [module.ts](module.ts) |
 | `settings`, `oauth` | [module.ts](module.ts) |
-| `admin` (page, sidebar), `dashFrames` | [admin/ItemsPage.vue](admin/ItemsPage.vue), [module.ts](module.ts) |
+| `dash` (page, sidebar), `dashFrames` | [dash/ItemsPage.vue](dash/ItemsPage.vue), [module.ts](module.ts) |
 | The site part: `site/index.ts` exports `head`. `allowedSources`, `consent` hold and gate it | [site/index.ts](site/index.ts), [site/Head.astro](site/Head.astro) |
 | `emailTemplates` and their texts | [module.ts](module.ts), [locales/](locales/) |
-| Admin texts, Dutch labels and error messages | [admin/locales/](admin/locales/) |
+| Admin texts, Dutch labels and error messages | [dash/locales/](dash/locales/) |
 | `links`, `mcp` | [module.ts](module.ts) |
 | `emits`, `on`, `realtime`, `jobs`, `schedules`, `processes`, `threadTasks`, `dataMigrations`, `contractAfter` | [module.ts](module.ts) |
 | `personalData`, `retention`, `export`, `taxSales`, `alerts` | [module.ts](module.ts), [server/items.ts](server/items.ts) |

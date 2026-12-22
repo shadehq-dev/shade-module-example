@@ -13,7 +13,7 @@ export const exampleNotes = defineCollection({
     { kind: 'slug', name: 'slug', label: 'Slug', required: true, allowEmpty: true, unique: true, from: 'title' },
     { kind: 'json', name: 'card', label: 'Card', check: 'example:card' }
   ],
-  admin: { group: 'Example', icon: 'i-lucide-sticky-note', listColumns: ['title', 'status', 'updatedAt'] },
+  dash: { group: 'Example', icon: 'i-lucide-sticky-note', listColumns: ['title', 'status', 'updatedAt'] },
   publicApi: {},
   linkable: true,
   // Each published note has a page (manifest `paths`).
